@@ -6,8 +6,8 @@ implementation would bump one file but not the other, or forget the bump
 entirely.
 
 Uses a plain regex instead of tomllib/tomli: this repo is dependency-free
-by design (pyproject.toml's own dependencies = []) and tomllib is
-Python-3.11+ only while the project supports 3.9+.
+by design (pyproject.toml's own dependencies = []) and the regex
+keeps this test independent of the TOML parser.
 """
 
 import re
