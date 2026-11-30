@@ -1,9 +1,8 @@
 """Spec: pyproject.toml's [project].version and agent_cost.__version__ must
-agree, and both must read "0.5.9" for this change (the Codex reader adopts
-the service_tier snapshot written at turn setup -- a reader fix with no
-catalog or schema change, so it bumps the patch version). A broken
-implementation would bump one file but not the other, or forget the bump
-entirely.
+agree, and both must read "0.6.0" for this change (Python 3.9 and 3.10
+support is dropped -- requires-python becomes >=3.11, so it bumps the minor
+version). A broken implementation would bump one file but not the other, or
+forget the bump entirely.
 
 Uses a plain regex instead of tomllib/tomli: this repo is dependency-free
 by design (pyproject.toml's own dependencies = []) and the regex
@@ -30,5 +29,5 @@ def test_pyproject_version_matches_package_version():
 
 
 def test_version_is_0_5_2():
-    assert agent_cost.__version__ == "0.5.9"
-    assert _pyproject_version() == "0.5.9"
+    assert agent_cost.__version__ == "0.6.0"
+    assert _pyproject_version() == "0.6.0"

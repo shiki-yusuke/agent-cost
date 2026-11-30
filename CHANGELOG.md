@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
+
+Drops Python 3.9 and 3.10. No reader, catalog or schema change.
 
 ### Removed
 
