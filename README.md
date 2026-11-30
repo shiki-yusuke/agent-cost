@@ -78,7 +78,7 @@ Data quality: malformed_events=0  skipped_files=0  negative_deltas=0  unpriced_t
   total. The $11.2500 total also includes the cache-write lower-bound estimate.
 
 <details>
-<summary>Reproduce with synthetic data only (Python 3.9+ and uvx)</summary>
+<summary>Reproduce with synthetic data only (Python 3.11+ and uvx)</summary>
 
 Run from this repository's root. Both log locations and the config file are explicitly set
 inside a temporary directory. Inherited log-location overrides are removed for the child

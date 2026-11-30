@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- Python 3.9 and 3.10 support (both past end-of-life: 2025-10 and 2026-10).
+  `requires-python` is now `>=3.11`, and CI tests 3.11-3.14. Runtime
+  behavior is unchanged: date-parsing code written for older versions is
+  kept as is, so inputs accepted by 0.5.9 are still accepted.
+
 ## 0.5.9
 
 Reader fix: Codex turns whose service_tier snapshot is written at turn setup
