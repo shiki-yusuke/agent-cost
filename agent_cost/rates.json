@@ -1,6 +1,6 @@
 {
   "schema_version": "2",
-  "catalog_version": "2026-11-24",
+  "catalog_version": "2026-12-31",
   "currency": "USD",
   "unit": "per_mtok",
   "usd_per_credit": "0.04",
@@ -19,7 +19,9 @@
     "claude-fable-5-2 and claude-mythos-5-2 added 2026-11-10: rate_ids claude-fable-5-2-launch-2026-11-09 / claude-mythos-5-2-launch-2026-11-09. effective_from 2026-11-09T00:00:00Z is 00:00:00Z of the official announcement date (anthropic.com/claude-fable-and-mythos-5-2, published November 9, 2026); the launch time of day is not published, but a transcript row whose raw model ID is claude-fable-5-2 or claude-mythos-5-2 cannot predate the launch. Values 8.0/0.20/10.0/16.0/40.0 per the pricing page (retrieved 2026-11-10): cache_read is 0.025x base input (footnote 1), like claude-fable-5-1. claude-mythos-5-2 (limited availability, verified organizations only) has the same prices; it is kept as a separate entry, never an alias of claude-fable-5-2. fast_multiplier 2.0 (fast mode $16/$80 per MTok on the pricing page). No prompt-length tiers (1M context at standard prices). Claude Code's CHANGELOG entry for 2.1.321 adds claude-fable-5-2 at $8/$40 with $0.20 cache reads. claude-fable-5-1 is unchanged (10.0/0.25/12.50/20.0/50.0). claude-mythos-5-1 stays absent (official release date unconfirmed), so its rows remain unpriced.",
     "gpt-6.2-sol and gpt-6.2-astra added 2026-11-20: rate_ids gpt-6.2-sol-launch-2026-11-17 / gpt-6.2-astra-launch-2026-11-17. Standard tier, short context USD per MTok from the human-approved price table (developers.openai.com/api/docs/pricing, Codex rate card, retrieved 2026-11-20): gpt-6.2-sol 2.00/0.10/10.00 and gpt-6.2-astra 8.00/0.40/40.00 (input_nocache/cache_read/output); no cache write prices. effective_from 2026-11-17T00:00:00Z is 00:00:00Z of the official release date (help.openai.com Model Release Notes, 'November 17, 2026'); only the date is published, but a log row whose raw model ID is gpt-6.2-sol or gpt-6.2-astra cannot predate the release, so pricing from the start of that UTC day cannot price a pre-release event. Long-context pricing for inputs over 272K tokens (API: input and cache x2, output x1.5) is not represented in this catalog: the official Codex rate card has no 272K-threshold surcharge for Enterprise Codex signed in with ChatGPT, so only API-key requests over 272K tokens may be underpriced; prompt_tiers are not used (human decision 2026-11-20), following the gpt-6.1 short-context-only precedent. fast_multiplier 2.0: Fast mode (formerly Priority) is 2x Standard per the official pricing, and the Codex reader maps service_tier=priority to mode fast. Batch, Ultrafast and Flex are not represented. Separate entries, never aliases. gpt-reserve (present but hidden in codex-cli 0.171.0) has no published price, so no entry is created and its rows stay unpriced. credits_per_mtok follow usd_per_credit=0.04. Existing entries are unchanged. fast_multiplier applies only when the reader marks a fact as mode fast: in the current Codex reader only the conservative Astra path (gpt-6-astra / gpt-6.2-astra) maps service_tier=priority to mode fast; the ordinary path does not read service_tier (an existing limitation, to be addressed separately), so Fast usage of gpt-6.1-* / gpt-6.2-sol / gpt-6-luna on the ordinary path may be reported at standard rates. gpt-6.2-astra takes the same conservative path as gpt-6-astra: it is priced only for Codex rows whose raw model ID is exactly gpt-6.2-astra and whose mode is known; other rows stay unpriced.",
     "gpt-6-luna added and gpt-6.1-* fast_multiplier corrected 2026-11-20 (human-approved 2026-11-20): gpt-6-luna is a separate entry, never an alias of gpt-5.6-luna, with rate_id gpt-6-luna-launch-2026-09-22 and effective_from 2026-09-22T00:00:00Z, 00:00:00Z of the official release date (developers.openai.com/api/docs/changelog, Sep 22 'Released GPT-6 Sol (gpt-6-sol) and GPT-6 Luna (gpt-6-luna)'), priced 0.10/0.01/0.50 (input_nocache/cache_read/output, no cache write prices) per its model page (developers.openai.com/api/docs/models/gpt-6-luna, retrieved 2026-11-20: Input $0.10 / Cached input $0.01 / Output $0.50), credits_per_mtok 2.5/0.25/12.5 per the Enterprise rate card ('GPT-6 Luna | 2.5 credits | 0.25 credits | 12.5 credits'), fast_multiplier 2.0 ('Fast mode is priced at 2x the applicable rates'), and no prompt_tiers; inputs over 272K tokens (long-context pricing) are not represented, and Codex signed in with ChatGPT has no long-context surcharge (Enterprise rate card: 'no long-context multiplier applies to any Codex model'); gpt-6.1-sol and gpt-6.1-terra fast_multiplier is corrected from 1.0 to 2.0 (both model pages: 'Fast mode prices are 2x Standard'; the Enterprise USD rate card lists GPT-6.1 Terra, GPT-6.1 Sol and GPT-6 Luna under Fast mode), so catalog 2026-11-10 underpriced fast-mode gpt-6.1 rows by half and reports covering them should be regenerated, while codex-auto-review (priced like gpt-6.1-terra by human decision) is not changed; the official release dates are 2026-09-29 for gpt-6.1-sol and 2026-10-26 for gpt-6.1-terra, but the placeholder effective_from 2026-10-01 is not changed here, so gpt-6.1-sol rows from 2026-09-29 to 2026-10-01 stay unpriced (fail-closed); gpt-6-sol gets no entry because its prices are unconfirmed.",
-    "gpt-6-sol added and gpt-6.1-sol effective_from corrected 2026-11-24 (human-approved 2026-11-24): gpt-6-sol is a separate entry, never an alias, with rate_id gpt-6-sol-launch-2026-09-22 and effective_from 2026-09-22T00:00:00Z, 00:00:00Z of the official release date (developers.openai.com/api/docs/changelog, Sep 22 'Released GPT-6 Sol (gpt-6-sol) and GPT-6 Luna (gpt-6-luna)'), priced 2.00/0.20/10.00 (input_nocache/cache_read/output, no cache write prices) per the changelog ('GPT-6 Sol: $2 input, $0.20 cached input, and $10 output.'), with fast_multiplier 2.0 per its model page (developers.openai.com/api/docs/models/gpt-6-sol, retrieved 2026-11-24: Fast mode is priced at 2x the applicable rates), and no prompt_tiers; gpt-6-sol is not listed in the Standard table of the pricing page, so the basis is the model page plus the changelog; inputs over 272K tokens (long-context pricing) are not represented; credits_per_mtok 50/5/250 per the GPT-6 Sol row of the Enterprise rate card (help.openai.com/en/articles/11481834: 'GPT-6 Sol | 50 credits | 5 credits | 250 credits'), consistent with usd_per_credit=0.04; gpt-6.1-sol's placeholder period (rate_id gpt-6.1-sol-launch-date-unconfirmed, effective_from 2026-10-01) is replaced rather than edited in place, following the claude-opus-5 2026-09-23 correction precedent, by rate_id gpt-6.1-sol-launch-2026-09-29 with effective_from 2026-09-29T00:00:00Z, 00:00:00Z of the official release date (changelog, Sep 29 'Released GPT-6.1 Sol (gpt-6.1-sol)'); prices and other fields are unchanged, so gpt-6.1-sol rows from 2026-09-29 to 2026-10-01 move from unpriced to priced; gpt-6.1-terra and codex-auto-review are not changed."
+    "gpt-6-sol added and gpt-6.1-sol effective_from corrected 2026-11-24 (human-approved 2026-11-24): gpt-6-sol is a separate entry, never an alias, with rate_id gpt-6-sol-launch-2026-09-22 and effective_from 2026-09-22T00:00:00Z, 00:00:00Z of the official release date (developers.openai.com/api/docs/changelog, Sep 22 'Released GPT-6 Sol (gpt-6-sol) and GPT-6 Luna (gpt-6-luna)'), priced 2.00/0.20/10.00 (input_nocache/cache_read/output, no cache write prices) per the changelog ('GPT-6 Sol: $2 input, $0.20 cached input, and $10 output.'), with fast_multiplier 2.0 per its model page (developers.openai.com/api/docs/models/gpt-6-sol, retrieved 2026-11-24: Fast mode is priced at 2x the applicable rates), and no prompt_tiers; gpt-6-sol is not listed in the Standard table of the pricing page, so the basis is the model page plus the changelog; inputs over 272K tokens (long-context pricing) are not represented; credits_per_mtok 50/5/250 per the GPT-6 Sol row of the Enterprise rate card (help.openai.com/en/articles/11481834: 'GPT-6 Sol | 50 credits | 5 credits | 250 credits'), consistent with usd_per_credit=0.04; gpt-6.1-sol's placeholder period (rate_id gpt-6.1-sol-launch-date-unconfirmed, effective_from 2026-10-01) is replaced rather than edited in place, following the claude-opus-5 2026-09-23 correction precedent, by rate_id gpt-6.1-sol-launch-2026-09-29 with effective_from 2026-09-29T00:00:00Z, 00:00:00Z of the official release date (changelog, Sep 29 'Released GPT-6.1 Sol (gpt-6.1-sol)'); prices and other fields are unchanged, so gpt-6.1-sol rows from 2026-09-29 to 2026-10-01 move from unpriced to priced; gpt-6.1-terra and codex-auto-review are not changed.",
+    "claude-opus-5-6 and claude-sonnet-5-6 added 2026-12-31: rate_ids claude-opus-5-6-launch-2026-12-21 / claude-sonnet-5-6-launch-2026-12-21. effective_from 2026-12-21T00:00:00Z is 00:00:00Z of the official release date (platform.claude.com release notes, December 21, 2026); only the date is published, but a transcript row with these raw model IDs cannot predate the launch. Values (input_nocache/cache_read/cache_write_5m/cache_write_1h/output) 4.0/0.20/5.0/8.0/20.0 and 2.0/0.10/2.50/4.0/10.0 per the pricing page (retrieved 2026-12-31): cache_read is 0.05x base input. Fast mode is $8/$40 (2x) for Opus 5.6; the page lists no fast mode for Sonnet 5.6, so its fast_multiplier stays 1.0. Separate entries, never aliases of the 5.5 models.",
+    "gpt-6.3-astra added 2026-12-31: rate_id gpt-6.3-astra-launch-2026-12-11, a separate entry, never an alias of gpt-6.2-astra. effective_from 2026-12-11T00:00:00Z is 00:00:00Z of the official release date (developers.openai.com/api/docs/changelog, Dec 11). Standard tier, short context 8.00/0.40/40.00 (input_nocache/cache_read/output) and fast_multiplier 2.0 per its model page; credits 200/10/1000 per the Enterprise and Edu rate card. Like gpt-6.2-astra it is priced only through the conservative Astra reader path (exact raw ID, codex agent, known mode). Not represented: API cache write prices (Codex logs carry no cache write tokens) and API long-context pricing over 272K input tokens (2x input/cache, 1.5x output)."
   ],
   "sources": [
     {
@@ -175,6 +177,31 @@
       "url": "https://help.openai.com/en/articles/11481834",
       "retrieved_at": "2026-11-24",
       "note": "Enterprise rate card: 'GPT-6 Sol | 50 credits | 5 credits | 250 credits'"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "retrieved_at": "2026-12-31",
+      "note": "Opus 5.6 row: $4 input, $5 5m cache write, $8 1h cache write, $0.20 cache hits (0.05x), $20 output, fast mode $8/$40; Sonnet 5.6 row: $2 / $2.50 / $4 / $0.10 (0.05x) / $10, no fast mode"
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/release-notes/overview",
+      "retrieved_at": "2026-12-31",
+      "note": "December 21, 2026: Claude Opus 5.6 (claude-opus-5-6) and Claude Sonnet 5.6 (claude-sonnet-5-6) launched"
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+      "retrieved_at": "2026-12-31",
+      "note": "Input $8, cached input $0.4, output $40; Fast mode costs twice the Standard rate; long context over 272K input tokens (not represented)"
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/changelog",
+      "retrieved_at": "2026-12-31",
+      "note": "Dec 11: GPT-6.3 Astra (gpt-6.3-astra) available in the Responses API and Chat Completions"
+    },
+    {
+      "url": "https://help.openai.com/en/articles/20001106-codex-rate-card",
+      "retrieved_at": "2026-12-31",
+      "note": "Enterprise and Edu rate card: 'GPT-6.3 Astra | Work, Codex | 200 credits | 10 credits | 1,000 credits'"
     }
   ],
   "models": [
@@ -315,6 +342,23 @@
       ]
     },
     {
+      "model_key": "claude-opus-5-6",
+      "aliases": [],
+      "fast_multiplier": "2.0",
+      "rates": [
+        {
+          "rate_id": "claude-opus-5-6-launch-2026-12-21",
+          "effective_from": "2026-12-21T00:00:00+00:00",
+          "effective_until": null,
+          "input_nocache": "4.0",
+          "cache_read": "0.20",
+          "cache_write_5m": "5.0",
+          "cache_write_1h": "8.0",
+          "output": "20.0"
+        }
+      ]
+    },
+    {
       "model_key": "claude-opus-4-7",
       "aliases": [],
       "fast_multiplier": "1.0",
@@ -410,6 +454,23 @@
         {
           "rate_id": "claude-sonnet-5-5-cache-read-cut-2026-10-07",
           "effective_from": "2026-10-07T00:00:00+00:00",
+          "effective_until": null,
+          "input_nocache": "2.0",
+          "cache_read": "0.10",
+          "cache_write_5m": "2.50",
+          "cache_write_1h": "4.0",
+          "output": "10.0"
+        }
+      ]
+    },
+    {
+      "model_key": "claude-sonnet-5-6",
+      "aliases": [],
+      "fast_multiplier": "1.0",
+      "rates": [
+        {
+          "rate_id": "claude-sonnet-5-6-launch-2026-12-21",
+          "effective_from": "2026-12-21T00:00:00+00:00",
           "effective_until": null,
           "input_nocache": "2.0",
           "cache_read": "0.10",
@@ -886,6 +947,30 @@
         {
           "rate_id": "gpt-6.2-astra-launch-2026-11-17",
           "effective_from": "2026-11-17T00:00:00+00:00",
+          "effective_until": null,
+          "input_nocache": "8.00",
+          "cache_read": "0.40",
+          "cache_write_5m": null,
+          "cache_write_1h": null,
+          "output": "40.00"
+        }
+      ]
+    },
+    {
+      "model_key": "gpt-6.3-astra",
+      "aliases": [],
+      "fast_multiplier": "2.0",
+      "credits_per_mtok": {
+        "input_nocache": "200.0",
+        "cache_read": "10.0",
+        "cache_write_5m": null,
+        "cache_write_1h": null,
+        "output": "1000.0"
+      },
+      "rates": [
+        {
+          "rate_id": "gpt-6.3-astra-launch-2026-12-11",
+          "effective_from": "2026-12-11T00:00:00+00:00",
           "effective_until": null,
           "input_nocache": "8.00",
           "cache_read": "0.40",

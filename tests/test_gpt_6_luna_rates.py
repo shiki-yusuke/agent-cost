@@ -111,7 +111,7 @@ def test_gpt_6_sol_is_priced_since_catalog_2026_11_24():
 
 def test_sources_and_note_record_gpt_6_luna_and_fast_fix():
     catalog = load_rates()
-    assert catalog.catalog_version == "2026-11-24"
+    assert catalog.catalog_version == "2026-12-31"
     urls = [(s.get("url"), s.get("retrieved_at")) for s in catalog.sources]
     for url in (
         "https://developers.openai.com/api/docs/changelog",

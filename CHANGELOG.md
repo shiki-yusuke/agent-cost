@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+Catalog entries for three new models, and the conservative Astra reader path
+extended to gpt-6.3-astra. No schema change; existing entries are unchanged.
+
+### Added
+
+- `claude-opus-5-6` and `claude-sonnet-5-6` rate entries (catalog_version
+  `2026-12-31`), effective 2026-12-21 (official release notes date):
+  $4 / $0.20 cache read / $5 5m write / $8 1h write / $20 output with fast
+  mode 2x, and $2 / $0.10 / $2.50 / $4 / $10 per MTok. Previously their rows
+  were unpriced.
+- `gpt-6.3-astra` rate entry, effective 2026-12-11 (official API changelog
+  date): $8 / $0.40 cache read / $40 output per MTok, fast mode 2x, credits
+  200 / 10 / 1000 per MTok. Inputs over 272K tokens on the API (long-context
+  pricing) are not represented.
+
+### Changed
+
+- Codex reader: rollouts containing `gpt-6.3-astra` now take the same
+  conservative path as `gpt-6-astra` and `gpt-6.2-astra` (exact raw ID and a
+  known per-turn mode are required to price a row). Some of their rows were
+  reported as model `(unknown)`, so regenerate reports that cover 2026-12-11
+  or later.
+
 ## 0.6.0
 
 Drops Python 3.9 and 3.10. No reader, catalog or schema change.

@@ -22,7 +22,7 @@ _STATUS_RANK = {"unpriced": 0, "lower_bound": 1, "priced": 2}
 
 # Codex model keys priced only through the conservative Astra reader path
 # (agent_cost.readers.codex._ASTRA_MODEL_IDS): exact raw ID and a known mode.
-_STRICT_CODEX_MODEL_KEYS = frozenset({"gpt-6-astra", "gpt-6.2-astra"})
+_STRICT_CODEX_MODEL_KEYS = frozenset({"gpt-6-astra", "gpt-6.2-astra", "gpt-6.3-astra"})
 
 # Working precision for price_fact's multiplications (see there).
 _PRICE_PREC = 100
@@ -51,7 +51,7 @@ def price_fact(catalog: RateCatalog, fact: Fact) -> Tuple[Optional[Decimal], str
     if resolved_key is None or period is None:
         return None, "unpriced", None
 
-    # The verified rates of gpt-6-astra and gpt-6.2-astra each cover only
+    # The verified rates of the gpt-6*-astra entries each cover only
     # their exact Codex model ID. Generic suffix normalization must not
     # implicitly price unverified snapshots, speed variants, usage from a
     # different agent, or a turn whose mode is unknown with these entries.
