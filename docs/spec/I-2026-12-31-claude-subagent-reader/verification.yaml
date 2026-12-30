@@ -1,0 +1,102 @@
+schema_version: "1.0"
+intent_id: I-2026-12-31-claude-subagent-reader
+test_matrix:
+  - ears_rule: RULE-01
+    test_type: integration
+    test_name: test_01_report_and_export_count_flat_and_nested_subagents /
+      test_02_billing_plan_list_cost_includes_subagents
+    status: added
+    note: TEST-01 / TEST-02。期待値は合成ログの出力 1M tok = $20 から導出。*.meta.json は数えない
+  - ears_rule: RULE-02
+    test_type: integration
+    test_name: test_05_message_in_parent_and_subagent_files_is_counted_once /
+      test_05_the_session_file_copy_wins_over_the_subagent_copy /
+      test_05_session_files_are_still_not_deduplicated_against_each_other
+    status: added
+    note: TEST-05。親の優先は、親と subagent で出力量の異なる複製を使って確かめる
+  - ears_rule: RULE-03
+    test_type: integration
+    test_name: test_03_default_measure_is_identical_with_and_without_subagents
+    status: added
+    note: TEST-03
+  - ears_rule: RULE-04
+    test_type: integration
+    test_name: test_04_measure_opt_in_counts_subagents_under_another_basis
+    status: added
+    note: TEST-04
+  - ears_rule: RULE-05
+    test_type: integration
+    test_name: test_06_damaged_subagent_logs_are_counted_not_dropped /
+      test_06_damaged_session_files_are_counted_not_dropped /
+      test_06_unlistable_subagent_directory_is_reported /
+      test_06_unlistable_project_directory_does_not_stop_the_report /
+      test_06_symlinked_directory_below_subagents_is_not_followed /
+      test_06_old_subagent_file_outside_the_window_is_skipped
+    status: added
+    note: TEST-06。project ディレクトリの列挙失敗は独立レビューの指摘で追加した
+  - ears_rule: RULE-06, RULE-07
+    test_type: integration
+    test_name: test_07_without_subagent_logs_both_ranges_give_the_same_result /
+      test_07_reader_api_default_leaves_subagents_out
+    status: added
+    note: TEST-07
+  - ears_rule: RULE-08
+    test_type: integration
+    test_name: test_08_doctor_shows_subagent_files_separately
+    status: added
+    note: TEST-08
+test_gaps: []
+manual_verification: []
+goal_stopping_condition: []
+spec_consensus:
+  spec_ssot_ref: docs/spec/I-2026-12-31-claude-subagent-reader/spec.md
+  spec_digest: b4062d9f88b04e4aee81523329f0ebbd4d9e9effef5a9102f5670898073c7080
+  verification_digest: 6a6e31286b08e7c508fe4719024673a090cceb3a79106757a3819b20856cd0e0
+  deviations:
+    - spec_ref: RULE-05
+      actual: 独立レビューの指摘で、一覧できない project ディレクトリも skipped_files に数えて集計を続けるようにした（指摘前は
+        report / export / doctor が異常終了した）
+      action: fix
+      status: resolved
+      rationale: 実装を RULE-05
+        に合わせ、test_06_unlistable_project_directory_does_not_stop_the_report を追加した
+  reviewer_ack:
+    reviewer_kind: independent_agent
+    reviewer_id: claude-fable-5-2-code-reviewer
+    acked_at: 2026-12-30T16:29:07.133Z
+    spec_sha256: b4062d9f88b04e4aee81523329f0ebbd4d9e9effef5a9102f5670898073c7080
+    verification_sha256: 6a6e31286b08e7c508fe4719024673a090cceb3a79106757a3819b20856cd0e0
+    note: レビューは修正前の差分が対象で、重大 0 / 高 1。高 1 件の修正と追加テストは実装側のセルフレビューで確認した
+success_criteria_matrix:
+  - criterion: report と export は <project>/<session>/subagents/ 以下（入れ子を含む）の *.jsonl
+      を読み、subagent の assistant usage を既存の dedup 規則と単価で計上する
+    covered_by: test
+    evidence: tests/test_claude_subagents.py::test_01_report_and_export_count_flat_and_nested_subagents。実データでも
+      report に subagent のモデル 4 件が加わり、親のモデル 2 件の値は変わらない
+    negation_test: _collect_facts の include_subagents 既定を False に戻すと test_01 /
+      test_02 / test_05 / test_06 の 5 件が失敗する（変異で確認）
+  - criterion: 同じ (message.id, requestId) の組が親ログと subagent ログの両方にある場合は 1 回だけ計上する
+    covered_by: test
+    evidence: tests/test_claude_subagents.py::test_05_message_in_parent_and_subagent_files_is_counted_once
+    negation_test: already_counted を常に空にすると同テストが失敗する（変異で確認）
+  - criterion: measure
+      の既定の出力（protocol_version、accounting_basis、tokens、金額、data_quality
+      の既存項目）は、subagent ログの有無で変わらない
+    covered_by: test
+    evidence: tests/test_claude_subagents.py::test_03_default_measure_is_identical_with_and_without_subagents。subagent
+      を持つ実 session でも main 版と出力全体が一致した
+    negation_test: measure が常に subagent を読むように変えると同テストが失敗する（変異で確認）
+  - criterion: measure --include-subagents を付けた時だけ subagent を含み、accounting_basis
+      が既定と異なる値になる
+    covered_by: test
+    evidence: tests/test_claude_subagents.py::test_04_measure_opt_in_counts_subagents_under_another_basis
+    negation_test: test_03 が、付けない時の basis と値が元のままであることを確かめる
+  - criterion: subagent ログが無い環境では report / export / measure の数値が変更前と一致する
+    covered_by: test
+    evidence: tests/test_claude_subagents.py::test_07_without_subagent_logs_both_ranges_give_the_same_result
+      と、変更前からの既存テスト 934 件
+    negation_test: 同テストは subagents/ の無い session ディレクトリを置き、欠如を skipped_files に数えると失敗する
+cross_check_intent_vs_spec:
+  performed_at: 2026-12-31 (Phase 3)
+  finding: spec の RULE-05（読めないファイルとディレクトリの扱い）は intent の success に無い耐性の要件だが、success
+    の条件を強めるものではない。doctor の表示は intent の文言を RULE-08 に合わせた

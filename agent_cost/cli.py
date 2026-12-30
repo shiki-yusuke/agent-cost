@@ -37,6 +37,10 @@ MEASURE_PROTOCOL_VERSION = "measure/v1"
 #: a future producer_version could still share the same accounting_basis.
 ACCOUNTING_BASIS = "agent-cost-raw-total/v2"
 
+#: The basis of `measure --include-subagents`: v2 plus Claude subagent
+#: transcripts. Not comparable to ACCOUNTING_BASIS numbers.
+ACCOUNTING_BASIS_WITH_SUBAGENTS = ACCOUNTING_BASIS + "+claude-subagents"
+
 
 def _parse_window_bound(value: Optional[str], tz: ZoneInfo) -> Optional[datetime]:
     if not value:
@@ -92,8 +96,12 @@ def _billing_plan_conflict(args, agents: set, since, until) -> Optional[str]:
     return None
 
 
-def _collect_facts(config, *, agents: set, exclude_archived: bool):
+def _collect_facts(config, *, agents: set, exclude_archived: bool, include_subagents: bool = True):
     """Returns ``(facts, dq, claude_dedup_units)``.
+
+    ``include_subagents`` also reads Claude subagent transcripts. ``report``
+    and ``export`` always do; ``measure`` only on request, because consumers
+    compare its numbers over time under one ``accounting_basis``.
 
     ``dq``'s ``malformed_events``/``skipped_files``/``negative_deltas`` are
     unscoped file-level totals (unchanged, existing behavior).
@@ -111,7 +119,9 @@ def _collect_facts(config, *, agents: set, exclude_archived: bool):
     claude_dedup_units: list = []
 
     if "claude" in agents:
-        result = claude_reader.read_claude_facts(config.claude_projects_dir)
+        result = claude_reader.read_claude_facts(
+            config.claude_projects_dir, include_subagents=include_subagents
+        )
         facts.extend(result.facts)
         dq.malformed_events += result.malformed_events
         dq.skipped_files += result.skipped_files
@@ -293,7 +303,9 @@ def cmd_measure(args) -> int:
         return 2
 
     config = load_config()
-    facts, dq, claude_dedup_units = _collect_facts(config, agents=agents, exclude_archived=False)
+    facts, dq, claude_dedup_units = _collect_facts(
+        config, agents=agents, exclude_archived=False, include_subagents=args.include_subagents
+    )
     facts = list(filter_facts(facts, since_utc=since, until_utc=until, agents=agents))
 
     # measure is a per-session query, not a time-bucketed report: group by
@@ -333,7 +345,9 @@ def cmd_measure(args) -> int:
     payload = {
         "protocol_version": MEASURE_PROTOCOL_VERSION,
         "producer_version": __version__,
-        "accounting_basis": ACCOUNTING_BASIS,
+        "accounting_basis": (
+            ACCOUNTING_BASIS_WITH_SUBAGENTS if args.include_subagents else ACCOUNTING_BASIS
+        ),
         "generated_at": generated_at.isoformat(),
         "window": {
             "since": since.isoformat() if since else None,
@@ -423,7 +437,11 @@ def cmd_doctor(_args) -> int:
     claude_dir = config.claude_projects_dir
     if claude_dir.exists():
         count = sum(1 for _ in claude_dir.glob("*/*.jsonl"))
-        print(f"  [ok] Claude projects dir: {claude_dir} ({count} session files)")
+        subagent_count = sum(1 for _ in claude_reader.iter_subagent_files(claude_dir))
+        print(
+            f"  [ok] Claude projects dir: {claude_dir} "
+            f"({count} session files, {subagent_count} subagent files)"
+        )
     else:
         print(f"  [warn] Claude projects dir not found: {claude_dir}")
 
@@ -503,6 +521,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_measure.add_argument("--timezone", default="UTC", help="IANA zone for date-only input")
     p_measure.add_argument("--agent", help="comma-separated: claude,codex")
     p_measure.add_argument("--rates", help="path to a rates.json that fully replaces the packaged catalog")
+    p_measure.add_argument(
+        "--include-subagents",
+        action="store_true",
+        help="also count Claude subagent transcripts under their parent session "
+        "(changes accounting_basis)",
+    )
     p_measure.add_argument("--format", choices=["json"], default="json")
     p_measure.set_defaults(func=cmd_measure)
 

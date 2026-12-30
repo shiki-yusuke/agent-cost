@@ -314,6 +314,9 @@ network, never calls `gh`, and never resolves branches or PRs.
   flagged, since the reader's own cross-check of real transcripts found
   exactly that pattern in every observed duplicated group. See
   `CHANGELOG.md`'s 0.2.0 entry.
+  `report` and `export` also read subagent transcripts
+  (`<session>/subagents/**/*.jsonl`) and attribute them to the parent
+  session; a message that appears in both files is counted once.
   If the row a group adopts has no `stop_reason` (common in subagent
   transcripts, where a message ending in `tool_use` may never get its final
   line), its `output_tokens` is only the streaming head's value: the
@@ -504,6 +507,10 @@ agent-cost measure --session-id <id> [--session-id <id> ...] \
 
 - One or more `--session-id` is required (repeat the flag for more than
   one); `measure` never scans "everything," only the sessions you name.
+- Claude subagent transcripts are left out by default, so numbers stay
+  comparable with earlier `measure` results. `--include-subagents` counts
+  them under their parent session and changes `accounting_basis` to
+  `agent-cost-raw-total/v2+claude-subagents`; don't compare the two bases.
 - `--since`/`--until` accept a date-only value (interpreted in
   `--timezone`), an offset-qualified ISO 8601 datetime (`+00:00`, `+09:00`,
   ...), or the same datetime with a trailing `Z` instead of an offset
@@ -611,6 +618,9 @@ MIT. See [LICENSE](LICENSE).
   subprocess で叩くための機械可読な契約です（`protocol_version: "measure/v1"`）。指定した
   session_id が1件も見つからなくても終了コードは0（空集計として表現）、`--session-id` 未指定など
   の入力エラーのみ終了コード2です。
+- `report` / `export` は Claude の subagent ログ（`<session>/subagents/**/*.jsonl`）も親 session の利用として
+  計上します。`measure` は既定では含めず、`--include-subagents` を付けた時だけ含めます
+  （`accounting_basis` が変わるので、既定の値とは比較できません）。
 - `report --billing-plan PATH`（任意・機密）は、ローカルの課金プラン（窓ごとの定額・利用枠・超過規則）を
   公開単価で集計した Claude の list_cost に当てて `internal_billing` を出します。フラグ無しの出力は不変です。
 - plan ファイルは 0600・symlink 不可・git repo 外に置き、出力は機密成果物として扱います（`measure` には按分になるため無し）。
