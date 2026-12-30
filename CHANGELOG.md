@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 `report` and `export` now count Claude Code subagent usage. Totals for Claude
 go up wherever subagents were used, so regenerate reports you compare with
