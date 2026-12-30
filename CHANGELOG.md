@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1
 
 Catalog entries for three new models, and the conservative Astra reader path
 extended to gpt-6.3-astra. No schema change; existing entries are unchanged.
