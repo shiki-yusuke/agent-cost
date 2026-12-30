@@ -370,14 +370,13 @@ network, never calls `gh`, and never resolves branches or PRs.
   in the report's `data_quality` block instead of being silently dropped or
   clamped to zero.
 - **Known catalog gaps**, tracked in `agent_cost/rates.json`'s `notes`:
-  `gpt-5.6`
-  (Sol/Terra/Luna) credits could not be confirmed from the primary source
-  (`help.openai.com`'s Codex rate card returns HTTP 403 to automated
-  fetches); the values in the catalog come from several independent
-  secondary sources that agree with each other and are internally
-  consistent with `usd_per_credit`, but are not primary-source-verified --
-  re-check them once the rate card is reachable. Update either via a
-  custom `--rates` file if you have a confirmed number.
+  the launch credits of `gpt-5.6` (Sol, and Terra/Luna before July 30, 2026)
+  come from several independent secondary sources that agree with each other
+  and are internally consistent with `usd_per_credit`, but are not
+  primary-source-verified. The Terra/Luna values from July 30 on match the
+  official rate card, which does not say when the credits changed; the date of
+  the USD price cut is used. Use a custom `--rates` file if you have a
+  confirmed number.
 
 ## Updating the rate catalog
 
@@ -428,12 +427,12 @@ ascending order without duplicates, and every value must be greater than or
 equal to the same value in the previous tier (the base first). That
 monotonicity is what makes the base tier a true lower bound for a fact whose
 prompt length is unknown. A `schema_version` `"1"` catalog may not contain
-`prompt_tiers`; tiers are allowed in both `"2"` and `"3"` catalogs, so a
-custom `--rates` file that uses tiers must declare one of them (agent-cost
+`prompt_tiers`; tiers are allowed from `"2"` on, so a custom `--rates`
+file that uses tiers must declare `"2"` or later (agent-cost
 0.3.0 and earlier reject a `"2"` catalog as unsupported rather than
 mispricing it).
 
-A catalog with `schema_version` `"3"` may also carry a top-level
+A catalog with `schema_version` `"3"` or `"4"` may also carry a top-level
 `promotions` array: time-bounded overrides of the fast multiplier for one
 agent (all of its models). A `fast` fact whose agent and mode match and whose
 time is in `[effective_from, effective_until)` is priced -- USD and credits
@@ -456,11 +455,20 @@ negative multiplier, `effective_from >= effective_until`, or an
 catalog is rejected, and agent-cost 0.5.7 and earlier reject a `"3"` catalog
 as unsupported rather than ignoring its promotions.
 
+A model's `credits_per_mtok` applies to all of its periods. From
+`schema_version` `"4"`, a period may carry its own `credits_per_mtok` (all five
+rate fields, `null` where there is no price), which replaces the model's for
+that period; the bundled catalog uses this for the GPT-5.6 Terra and Luna price
+cut of July 30, 2026. Values must be decimal JSON strings, and an unknown key in
+a `"4"` period is an error. A `"1"` to `"3"` catalog with per-period credits is
+rejected, and agent-cost 0.6.1 and earlier reject a `"4"` catalog as unsupported
+rather than applying the wrong credits.
+
 The bundled catalog carries no promotion: promotions such as Codex's "Fast
 mode billed at the standard rate through December 7th" are announced per
 workspace, and a log line cannot tell whether your workspace was eligible. If
 yours was, copy the bundled catalog (`agent_cost/rates.json` in the installed
-package), set `"schema_version": "3"`, add the promotion, check it with
+package), keep its `schema_version`, add the promotion, check it with
 `agent-cost rates validate`, and pass it with `--rates`. For that notice:
 
 ```json
@@ -632,6 +640,6 @@ MIT. See [LICENSE](LICENSE).
 - Anthropic の単価は標準（非 Batch）API 価格です。Batch API は約50%安いですが、ログからは
   Batch 利用かどうか判別できないため、常に標準単価で推計します（Batch 利用者には過大推計）。
 - `claude-opus-5` のローンチ日は根拠を確認できず `effective_from` はプレースホルダです。
-  `gpt-5.6`（sol/terra/luna）は一次情報（help.openai.com の rate card）が 403 で取得できなかったため、
-  相互に整合する複数の二次情報源の値を採用しています（一次情報での裏取りは未完了、詳細は
-  `rates.json` の `notes`）。
+  `gpt-5.6` の公開時の credits（sol、および 2026-07-30 より前の terra/luna）は、相互に整合する複数の
+  二次情報源の値です（一次情報での裏取りは未完了、詳細は `rates.json` の `notes`）。7/30 以降の terra/luna は
+  公式の rate card と一致しますが、credits の改定日は公開されていないため、USD の値下げ日を使っています。

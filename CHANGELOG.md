@@ -13,8 +13,21 @@ new ones. `measure` output is unchanged by default.
   `agent-cost-raw-total/v2+claude-subagents`.
 - `doctor` shows the number of subagent files.
 
+### Changed
+
+- The bundled catalog is now `schema_version` `"4"` (`catalog_version`
+  `2026-12-31.1`). A rate period can carry its own `credits_per_mtok`.
+  agent-cost 0.6.1 and earlier reject this catalog instead of mispricing it.
+- A custom `--rates` catalog with `schema_version` `"1"` to `"3"` that has
+  `credits_per_mtok` inside a rate period is now rejected; the key was ignored
+  before. An unknown key in a `"4"` rate period is an error.
+
 ### Fixed
 
+- `gpt-5.6-terra` and `gpt-5.6-luna` usage from 2026-07-30 is priced after that
+  day's price cut (20% and 80%); it was overstated before. Earlier usage is
+  unchanged. No official page dates the matching credits change, so credits
+  are assumed to have changed on the same day.
 - `report` (including `--billing-plan`) and `export` ignored
   `<session>/subagents/**/*.jsonl`, so all Claude subagent usage was missing.
   A message present in both a session file and a subagent file, or in several

@@ -38,6 +38,15 @@ def _bundled():
     return json.loads(resources.files("agent_cost").joinpath("rates.json").read_text())
 
 
+def _bundled_before_schema_4():
+    """The bundled catalog without per-period credits, which "1" to "3" reject."""
+    data = _bundled()
+    for model in data["models"]:
+        for period in model["rates"]:
+            period.pop("credits_per_mtok", None)
+    return data
+
+
 def _write(tmp_path, data):
     path = tmp_path / "rates.json"
     path.write_text(json.dumps(data))
@@ -45,7 +54,7 @@ def _write(tmp_path, data):
 
 
 def _catalog_with(tmp_path, promotions, schema_version="3", data=None):
-    data = copy.deepcopy(data if data is not None else _bundled())
+    data = copy.deepcopy(data if data is not None else _bundled_before_schema_4())
     data["schema_version"] = schema_version
     data["promotions"] = promotions
     return _write(tmp_path, data)
@@ -110,7 +119,7 @@ def test_gpt_6_2_astra_fast_is_promoted(promo_catalog):
 
 
 def test_promotion_never_raises_a_lower_model_multiplier(tmp_path):
-    data = _bundled()
+    data = _bundled_before_schema_4()
     data["models"] = [
         {
             "model_key": "half-fast",
@@ -196,13 +205,13 @@ def test_promotion_without_uncertain_from_is_priced_until_end(tmp_path):
 
 def test_bundled_catalog_has_no_promotions_and_is_unchanged():
     catalog = load_rates()
-    assert catalog.schema_version == "2"
+    assert catalog.schema_version == "4"
     assert catalog.promotions == ()
     assert price_fact(catalog, _fact("gpt-6-astra", FROM)) == (Decimal("25"), "priced", Decimal("625"))
 
 
 def test_schema_3_without_promotions_loads(tmp_path):
-    data = _bundled()
+    data = _bundled_before_schema_4()
     data["schema_version"] = "3"
     catalog = load_rates(_write(tmp_path, data))
     assert catalog.promotions == ()
@@ -211,7 +220,7 @@ def test_schema_3_without_promotions_loads(tmp_path):
 
 @pytest.mark.parametrize("schema_version", ["1", "2"])
 def test_promotions_require_schema_3(tmp_path, schema_version):
-    data = _bundled()
+    data = _bundled_before_schema_4()
     if schema_version == "1":
         data["models"] = [m for m in data["models"] if not any("prompt_tiers" in r for r in m["rates"])]
     path = _catalog_with(tmp_path, [dict(PROMO)], schema_version=schema_version, data=data)
@@ -219,8 +228,13 @@ def test_promotions_require_schema_3(tmp_path, schema_version):
         load_rates(path)
 
 
+def test_schema_4_accepts_promotions(tmp_path):
+    catalog = load_rates(_catalog_with(tmp_path, [dict(PROMO)], schema_version="4", data=_bundled()))
+    assert price_fact(catalog, _fact("gpt-6-astra", FROM))[0] == Decimal("10")
+
+
 def test_schema_1_catalog_still_loads(tmp_path):
-    data = _bundled()
+    data = _bundled_before_schema_4()
     data["schema_version"] = "1"
     data["models"] = [m for m in data["models"] if not any("prompt_tiers" in r for r in m["rates"])]
     catalog = load_rates(_write(tmp_path, data))
@@ -375,15 +389,16 @@ def test_bundled_catalog_prices_are_identical_to_default_precision_arithmetic():
                         with _decimal.localcontext(_decimal.Context()):
                             want_cost = (Decimal(1_000_000) / Decimal(1_000_000)) * rate * mult
                             want_credits = None
-                            if entry.credits_per_mtok and entry.credits_per_mtok.get(kind) is not None:
-                                want_credits = Decimal(1) * entry.credits_per_mtok[kind] * mult
+                            credit_rates = period.credits_per_mtok or entry.credits_per_mtok
+                            if credit_rates and credit_rates.get(kind) is not None:
+                                want_credits = Decimal(1) * credit_rates[kind] * mult
                         assert (str(got[0]), str(got[2])) == (str(want_cost), str(want_credits)), (key, kind, mode)
                         checked += 1
     assert checked > 50
 
 
 def _schema3_with_model_multiplier(tmp_path, value, promotions=()):
-    data = _bundled()
+    data = _bundled_before_schema_4()
     for m in data["models"]:
         if m["model_key"] == "gpt-6-astra":
             m["fast_multiplier"] = value
@@ -420,7 +435,7 @@ def test_schema_3_overlong_model_multiplier_is_rejected(tmp_path):
 
 @pytest.mark.parametrize("schema_version", ["1", "2"])
 def test_schema_1_and_2_still_accept_numeric_model_fast_multiplier(tmp_path, schema_version):
-    data = _bundled()
+    data = _bundled_before_schema_4()
     data["schema_version"] = schema_version
     if schema_version == "1":
         data["models"] = [m for m in data["models"] if not any("prompt_tiers" in r for r in m["rates"])]

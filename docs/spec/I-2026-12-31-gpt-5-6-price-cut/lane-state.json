@@ -1,0 +1,108 @@
+{
+  "schema_version": "3.0",
+  "intent_id": "I-2026-12-31-gpt-5-6-price-cut",
+  "tracker_url": null,
+  "pr_url": null,
+  "pr_provenance": null,
+  "owner": null,
+  "current_phase": "4_verify",
+  "status": "running",
+  "created_at": "2026-12-30T16:32:20.191Z",
+  "updated_at": "2026-12-30T16:38:53.844Z",
+  "phase_history": [
+    {
+      "phase": "1_intent",
+      "started_at": "2026-12-30T16:32:20.191Z",
+      "ended_at": "2026-12-30T16:36:42.696Z",
+      "result": "completed",
+      "retry_count": 0
+    },
+    {
+      "phase": "2_spec",
+      "started_at": "2026-12-30T16:36:42.696Z",
+      "ended_at": "2026-12-30T16:38:53.205Z",
+      "result": "completed",
+      "retry_count": 0
+    },
+    {
+      "phase": "3_implement",
+      "started_at": "2026-12-30T16:38:53.205Z",
+      "result": "completed",
+      "retry_count": 0,
+      "ended_at": "2026-12-30T16:38:53.844Z"
+    },
+    {
+      "phase": "4_verify",
+      "started_at": "2026-12-30T16:38:53.844Z",
+      "result": "in_progress",
+      "retry_count": 0
+    }
+  ],
+  "halt_info": null,
+  "retry_log": [],
+  "effective_risk_log": [
+    {
+      "gate_id": "validate",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:33:04.073Z"
+    },
+    {
+      "gate_id": "validate",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:36:42.597Z"
+    },
+    {
+      "gate_id": "phase_advance",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:36:42.694Z"
+    },
+    {
+      "gate_id": "phase_advance",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:38:53.201Z"
+    },
+    {
+      "gate_id": "validate",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:38:53.712Z"
+    },
+    {
+      "gate_id": "phase_advance",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:38:53.839Z"
+    }
+  ],
+  "mode_resolution_log": [],
+  "cost_ledger": [],
+  "usage_import_attempts": [],
+  "usage_import_gate_overrides": [],
+  "gate_ruleset_version": "1.0",
+  "gate_snapshots": {
+    "premise_evidence": {
+      "method": "data",
+      "reproduced": true,
+      "recorded_at": "2026-12-30T16:36:42.696Z"
+    },
+    "success_criteria": {
+      "criteria": [
+        "2026-07-30T00:00:00Z 以降の gpt-5.6-terra は 2.00 / 0.20 / 12.00 USD（50 / 5 / 300 credits）、gpt-5.6-luna は 0.20 / 0.02 / 1.20 USD（5 / 0.5 / 30 credits）で計算する",
+        "2026-07-30T00:00:00Z より前の gpt-5.6-terra / gpt-5.6-luna の USD と credits は変更前と一致する",
+        "gpt-5.6-terra / gpt-5.6-luna 以外のモデルの USD と credits は変更前と一致する",
+        "期間ごとの credits を知らない旧版の agent-cost は、新しい catalog を黙って旧単価で計算せず、未対応の schema_version として拒否する"
+      ],
+      "recorded_at": "2026-12-30T16:38:53.844Z"
+    }
+  }
+}

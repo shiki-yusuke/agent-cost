@@ -53,7 +53,7 @@ def test_gpt_6_luna_is_unpriced_before_release():
     assert price_fact(catalog, _fact(MODEL, "output", "normal", at)) == (None, "unpriced", None)
 
 
-def test_gpt_6_luna_is_separate_and_gpt_5_6_luna_is_unchanged():
+def test_gpt_6_luna_is_separate_from_gpt_5_6_luna():
     catalog = load_rates()
     assert catalog.models[MODEL].aliases == ()
     for entry in catalog.models.values():
@@ -63,7 +63,7 @@ def test_gpt_6_luna_is_separate_and_gpt_5_6_luna_is_unchanged():
     assert old.fast_multiplier == Decimal("1.0")
     assert old.credits_per_mtok["input_nocache"] == Decimal("25.0")
     assert old.credits_per_mtok["output"] == Decimal("150.0")
-    _, period = catalog.rate_for("gpt-5.6-luna", dt("2026-11-20T03:00:00+00:00"))
+    _, period = catalog.rate_for("gpt-5.6-luna", dt("2026-07-29T23:59:59+00:00"))
     assert period.rate_id == "gpt-5.6-luna-2026-07-secondary-sourced"
     assert period.values["input_nocache"] == Decimal("1.00")
     assert period.values["cache_read"] == Decimal("0.10")
@@ -111,7 +111,7 @@ def test_gpt_6_sol_is_priced_since_catalog_2026_11_24():
 
 def test_sources_and_note_record_gpt_6_luna_and_fast_fix():
     catalog = load_rates()
-    assert catalog.catalog_version == "2026-12-31"
+    assert catalog.catalog_version == "2026-12-31.1"
     urls = [(s.get("url"), s.get("retrieved_at")) for s in catalog.sources]
     for url in (
         "https://developers.openai.com/api/docs/changelog",

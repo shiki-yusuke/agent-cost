@@ -1,0 +1,54 @@
+schema_version: "1.0"
+intent_id: I-2026-12-31-gpt-5-6-price-cut
+execution_mode: manual
+budget: []
+intent:
+  business_goal: GPT-5.6 Terra / Luna の 2026-07-30 の値下げを、それ以前の単価を残したまま USD と credits の両方に反映する
+  user_visible_intent: report / export / measure が、発生日に応じた正しい単価で GPT-5.6 Terra / Luna の費用を示す
+  success:
+    - "2026-07-30T00:00:00Z 以降の gpt-5.6-terra は 2.00 / 0.20 / 12.00 USD（50 / 5 / 300 credits）、gpt-5.6-luna は 0.20 / 0.02 / 1.20 USD（5 / 0.5 / 30 credits）で計算する"
+    - "2026-07-30T00:00:00Z より前の gpt-5.6-terra / gpt-5.6-luna の USD と credits は変更前と一致する"
+    - "gpt-5.6-terra / gpt-5.6-luna 以外のモデルの USD と credits は変更前と一致する"
+    - "期間ごとの credits を知らない旧版の agent-cost は、新しい catalog を黙って旧単価で計算せず、未対応の schema_version として拒否する"
+  non_goal:
+    - "GPT-5.6 Sol の期間限定価格の反映（対象の利用条件が複雑で、別の証拠が要る）"
+    - "GPT-5.6 系の Fast 倍率（公式 2.5 倍、catalog 1.0）の修正"
+  constraints:
+    - "既存の期間の行は書き換えず、終了日を入れて新しい期間を足す"
+    - "公式に日付の無い事項は、推定であることを catalog の notes に書く"
+  primary_user: agent-cost の利用者（Codex の費用を集計する開発者）
+  state_segments: []
+  known_affected_behavior: []
+  declared_risk: medium
+ai_inferred_scope:
+  affected_layers:
+    - rates
+    - aggregate
+  related_files: []
+  required_docs: []
+  confidence: low
+  open_questions:
+    - "credits の値下げ日は公式ページに記載が無い。USD と同じ 2026-07-30 とみなすかは人間の承認を得る"
+  allowed_paths:
+    - agent_cost/**
+    - tests/**
+    - docs/**
+    - README.md
+    - CHANGELOG.md
+  forbidden_paths: []
+
+premise_evidence:
+  required: true
+  method: data
+  reproduced: true
+  evidence: "公式 API changelog の Jul 30 に Luna 80% / Terra 20% の値下げの記載がある。公式 rate card の現行 credits は Terra 50/5/300、Luna 5/0.5/30 で、catalog の 62.5/6.25/375、25/2.5/150 と異なる。手元の集計では gpt-5.6-terra が 2026-11 に約 4.5 億 tok、旧単価で計算されている"
+
+# external_verify:             # <- optional. Gates 3_implement -> 4_verify on an external command's exit status.
+#   argv:                      #    argv[0] MUST be an absolute path (a bare name would be resolved via $PATH).
+#     - /usr/local/bin/your-verify
+#     - --some-flag            #    Passed verbatim; never through a shell.
+#   timeout_seconds: 60        #    1..600, default 60. Part of what gets authorized.
+#                              #    Declaring it here is NOT enough to run it: you must also list this command's
+#                              #    digest under allowed_command_digests in ~/.config/lane/external-verify.yaml.
+#                              #    NOT in the profile, and not anywhere a flag or env var can point at.
+#                              #    Run `lane validate` once -- the refusal message prints the exact digest to add.

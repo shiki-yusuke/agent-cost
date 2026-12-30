@@ -1,0 +1,85 @@
+schema_version: "1.0"
+intent_id: I-2026-12-31-gpt-5-6-price-cut
+test_matrix:
+  - ears_rule: RULE-01, RULE-02
+    test_type: unit
+    test_name: test_01_02_price_depends_on_the_day_of_use[6 cases]
+    status: added
+    note: TEST-01 / TEST-02。期待値は公式の changelog と rate card から導出
+  - ears_rule: RULE-03, RULE-04
+    test_type: unit
+    test_name: test_03_only_terra_and_luna_carry_period_credits /
+      test_packaged_catalog_existing_models_are_unchanged /
+      test_bundled_catalog_prices_are_identical_to_default_precision_arithmetic
+    status: added
+    note: TEST-03
+  - ears_rule: RULE-05
+    test_type: unit
+    test_name: test_04_older_schema_versions_reject_period_credits /
+      test_04_malformed_period_credits_are_rejected[9 cases] /
+      test_04_unknown_period_key_is_rejected_in_schema_4
+    status: added
+    note: TEST-04。文字列限定と未知の項目の拒否は独立レビューの指摘で追加した
+  - ears_rule: RULE-06
+    test_type: unit
+    test_name: test_schema_4_accepts_promotions /
+      test_04_schema_4_rejects_a_numeric_fast_multiplier
+    status: added
+    note: tests/test_promotions.py と tests/test_gpt_5_6_price_cut.py
+  - ears_rule: RULE-01, RULE-02, RULE-04
+    test_type: integration
+    test_name: test_05_report_export_and_measure_agree_across_the_cut
+    status: added
+    note: TEST-05
+test_gaps: []
+manual_verification:
+  - id: RULE-07
+    description: main（0.6.1）の agent-cost に新しい catalog を --rates で渡す
+    expected_status: "done 2026-12-31（unsupported schema_version: '4' で exit 2）"
+goal_stopping_condition: []
+spec_consensus:
+  spec_ssot_ref: docs/spec/I-2026-12-31-gpt-5-6-price-cut/spec.md
+  spec_digest: 63d1347cec8a371fa6462179592a4adff6ca08720e8921f312afffc084832edd
+  verification_digest: 882216c26c259463664707844e8b77462185b8c38078523b857a39fa6975969f
+  deviations:
+    - spec_ref: RULE-05
+      actual: 独立レビューの指摘で、期間の credits を小数の文字列に限り、schema 4 の期間にある未知の項目を拒否するようにした
+      action: update_spec
+      status: resolved
+      rationale: spec の RULE-05 に反映し、test_04 に 4 件を追加した
+  reviewer_ack:
+    reviewer_kind: independent_agent
+    reviewer_id: claude-fable-5-2-code-reviewer
+    acked_at: 2026-12-30T16:38:53.603Z
+    spec_sha256: 63d1347cec8a371fa6462179592a4adff6ca08720e8921f312afffc084832edd
+    verification_sha256: 882216c26c259463664707844e8b77462185b8c38078523b857a39fa6975969f
+    note: レビューは修正前の差分が対象で、重大 0 / 高 0 / 中 10。中の修正は実装側のセルフレビューで確認した
+success_criteria_matrix:
+  - criterion: 2026-07-30T00:00:00Z 以降の gpt-5.6-terra は 2.00 / 0.20 / 12.00 USD（50 /
+      5 / 300 credits）、gpt-5.6-luna は 0.20 / 0.02 / 1.20 USD（5 / 0.5 / 30
+      credits）で計算する
+    covered_by: test
+    evidence: tests/test_gpt_5_6_price_cut.py::test_01_02_price_depends_on_the_day_of_use
+    negation_test: 開始日を 1 日ずらす変異と、期間の credits を使わない変異で失敗する
+  - criterion: 2026-07-30T00:00:00Z より前の gpt-5.6-terra / gpt-5.6-luna の USD と
+      credits は変更前と一致する
+    covered_by: test
+    evidence: 同テストの test_02_before
+      と、test_gpt_5_6_family_credits_and_usd_are_internally_consistent
+    negation_test: test_02_before は 1 マイクロ秒前の利用で旧単価を求めるので、境界が早まると失敗する
+  - criterion: gpt-5.6-terra / gpt-5.6-luna 以外のモデルの USD と credits は変更前と一致する
+    covered_by: test
+    evidence: test_packaged_catalog_existing_models_are_unchanged。2 モデルを除いた models は
+      0.6.1 の catalog と一致し、実データの月別集計でも差は 2 モデルの行だけだった
+    negation_test: 他の entry を変えると固定した digest と合わず失敗する
+  - criterion: 期間ごとの credits を知らない旧版の agent-cost は、新しい catalog を黙って旧単価で計算せず、未対応の
+      schema_version として拒否する
+    covered_by: manual
+    evidence: 0.6.1 のコードに新しい catalog を渡し、exit 2 と unsupported schema_version を確認した
+    negation_test: test_04_older_schema_versions_reject_period_credits
+      が、旧形式の番号のまま期間別 credits を載せられないことを確かめる
+cross_check_intent_vs_spec:
+  performed_at: 2026-12-31 (Phase 3)
+  finding: RULE-05 の入力検査（文字列限定、未知の項目の拒否）は intent の success に無いが、success
+    の条件を強めるものではない。credits の値下げ日を 7/30 とみなすことは、intent の open question
+    に対してユーザーが承認した

@@ -1,0 +1,43 @@
+schema_version: "1.0"
+intent_id: I-2026-12-31-gpt-5-6-price-cut
+decision: pass
+confidence: medium
+per_lens:
+  - lens_id: lifecycle_management
+    result: applicable
+    finding: "公開済みの 0.6.1 と catalog_version が同じだと、集計結果の catalog を見分けられない。2026-12-31.1 にする"
+    taxonomy: lifecycle_missed
+    evidence: "0.6.1 の rates.json は catalog_version 2026-12-31"
+    knowledge_candidates: []
+  - lens_id: error_handling
+    result: applicable
+    finding: "期間の credits に項目名の誤りがあると credits が黙って消える。5 項目がちょうどそろわない時は拒否する"
+    taxonomy: missing_state
+    evidence: "_parse_decimal は None を許す。TEST-04"
+    knowledge_candidates: []
+  - lens_id: security
+    result: not_applicable
+  - lens_id: performance
+    result: not_applicable
+  - lens_id: a11y
+    result: not_applicable
+  - lens_id: i18n
+    result: not_applicable
+  - lens_id: architecture
+    result: applicable
+    finding: "旧版が新しい項目を無視すると credits を誤る。形式を \"4\" に上げて拒否させる"
+    taxonomy: compatibility_missed
+    evidence: "prompt_tiers（\"2\"）と promotions（\"3\"）の先例"
+    knowledge_candidates: []
+  - lens_id: test_coverage
+    result: applicable
+    finding: "schema_version を \"3\" と直接比べる箇所が 2 つあり、直さないと \"4\" で promotions と fast_multiplier の検査が効かない。credits_per_mtok の参照は price_fact だけ"
+    taxonomy: test_missing
+    evidence: "grep schema_version / credits_per_mtok。test_schema_4_accepts_promotions"
+    knowledge_candidates: []
+  - lens_id: documentation
+    result: applicable
+    finding: "README は同梱 catalog を複製して schema_version を \"3\" にする手順を示しており、そのままだと読込みに失敗する"
+    taxonomy: compatibility_missed
+    evidence: "README の promotions の節。元の schema_version を保つ手順に直した"
+    knowledge_candidates: []
