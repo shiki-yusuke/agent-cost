@@ -7,6 +7,7 @@ so each message below, 1M output tokens, costs exactly $20.
 
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -165,11 +166,16 @@ def test_06_symlinked_directory_below_subagents_is_not_followed(home, capsys):
     assert "(1 session files, 1 subagent files)" in capsys.readouterr().out
 
 
-def test_06_old_subagent_file_outside_the_window_is_skipped(home, capsys):
-    old = _write(_subagents(home) / "agent-old.jsonl", _msg("old", at="2026-09-01T00:00:00Z"))
+def test_06_old_subagent_file_outside_the_window_is_skipped(home):
+    # The old file is unreadable as UTF-8: reading it would count as skipped.
+    old = _write(_subagents(home) / "agent-old.jsonl", _msg("old"))
+    old.write_bytes(b"\xff\xfe\n")
     os.utime(old, (1788220800, 1788220800))  # 2026-09-01
     _write(_subagents(home) / "agent-new.jsonl", _msg("new"), _msg("early", at="2026-09-01T00:00:00Z"))
-    assert _tokens(_report(capsys, "--since", "2026-09-30")) == 2 * M
+    since = datetime(2026, 9, 30, tzinfo=timezone.utc)
+    result = read_claude_facts(home.parent, include_subagents=True, since_utc=since)
+    assert sum(f.tokens for f in result.facts) == 2 * M
+    assert result.skipped_files == 0
 
 
 @needs_permissions
