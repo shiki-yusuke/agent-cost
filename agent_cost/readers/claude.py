@@ -12,15 +12,19 @@ grows line by line as the response streams in, and intermediate lines
 usually lack ``usage.speed``), but because they're all billing for the
 same logical message and dedup picks the one row whose usage actually
 gets billed -- see ``parse_session_detailed``.
+
+Subagent transcripts live in ``<project>/<session>/subagents/**/*.jsonl``
+and are read only on request (``read_claude_facts(include_subagents=True)``).
 """
 
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Iterator, Optional, Tuple
+from typing import AbstractSet, Callable, Iterator, Optional, Tuple
 
 from . import ReadResult
 from ..facts import Fact, normalize_model_key
@@ -55,6 +59,8 @@ class ClaudeParseResult:
     -- see ``parse_session_detailed``'s docstring for what each counts.
     ``dedup_units`` carries the same information broken out per group/row
     so a caller can re-scope it (see ``ClaudeDedupUnit``).
+    ``message_keys`` holds every ``(message.id, requestId)`` pair seen, for
+    cross-file dedup of subagent transcripts (see ``read_claude_facts``).
     """
 
     facts: list = field(default_factory=list)
@@ -63,6 +69,7 @@ class ClaudeParseResult:
     conflicting_duplicate_groups: int = 0
     missing_dedup_identity_rows: int = 0
     dedup_units: list = field(default_factory=list)
+    message_keys: set = field(default_factory=set)
 
 
 def _parse_timestamp(ts: Optional[str]) -> Optional[datetime]:
@@ -352,7 +359,9 @@ def _select_adopted_row(rows: list) -> dict:
     return adopted_row
 
 
-def parse_session_detailed(jsonl_path: Path) -> ClaudeParseResult:
+def parse_session_detailed(
+    jsonl_path: Path, *, already_counted: AbstractSet = frozenset()
+) -> ClaudeParseResult:
     """Stream one session file into facts, deduplicating rows that share the
     same logical message.
 
@@ -367,7 +376,9 @@ def parse_session_detailed(jsonl_path: Path) -> ClaudeParseResult:
     design review this implements). Treating every line as its own billing
     event over-counts a single message 3-7x regardless. Dedup is per-file
     only (a global, cross-file dedup would risk merging facts across
-    sessions).
+    sessions), except that a group whose key is in ``already_counted`` emits
+    no fact and counts all its rows as skipped duplicates -- used only for
+    subagent transcripts, see ``read_claude_facts``.
 
     Dedup key: ``(message.id, requestId)`` -- **only** when *both* are
     present and are non-empty strings (see ``_valid_id``). A single
@@ -483,6 +494,9 @@ def parse_session_detailed(jsonl_path: Path) -> ClaudeParseResult:
             except json.JSONDecodeError:
                 malformed += 1
                 continue
+            if not isinstance(event, dict):
+                malformed += 1
+                continue
 
             if not session_id and event.get("sessionId"):
                 session_id = event.get("sessionId")
@@ -490,6 +504,9 @@ def parse_session_detailed(jsonl_path: Path) -> ClaudeParseResult:
             if event.get("type") != "assistant":
                 continue
             message = event.get("message") or {}
+            if not isinstance(message, dict):
+                malformed += 1
+                continue
             usage = message.get("usage")
             if not isinstance(usage, dict):
                 continue
@@ -556,10 +573,20 @@ def parse_session_detailed(jsonl_path: Path) -> ClaudeParseResult:
             )
         else:
             rows = groups[marker]
+            adopted = _select_adopted_row(rows)
+            if marker in already_counted:
+                duplicate_rows_skipped += len(rows)
+                dedup_units.append(
+                    ClaudeDedupUnit(
+                        session_id=adopted["sid"],
+                        occurred_at_utc=adopted["occurred_at"],
+                        duplicate_rows_skipped=len(rows),
+                    )
+                )
+                continue
+
             group_skipped = len(rows) - 1
             duplicate_rows_skipped += group_skipped
-
-            adopted = _select_adopted_row(rows)
 
             # Not a conflict when the group looks like ordinary Claude Code
             # streaming: every row's input-side fields identical, mode
@@ -637,6 +664,7 @@ def parse_session_detailed(jsonl_path: Path) -> ClaudeParseResult:
         conflicting_duplicate_groups=conflicting_duplicate_groups,
         missing_dedup_identity_rows=missing_dedup_identity_rows,
         dedup_units=dedup_units,
+        message_keys=set(groups),
     )
 
 
@@ -659,9 +687,42 @@ def iter_project_files(claude_projects_dir: Path) -> Iterator[Path]:
         yield from sorted(project_dir.glob("*.jsonl"))
 
 
+def iter_subagent_files(
+    claude_projects_dir: Path, *, on_error: Optional[Callable[[OSError], None]] = None
+) -> Iterator[Path]:
+    """Yield ``<project>/<session>/subagents/**/*.jsonl`` in a stable order.
+
+    Symlinked directories below ``subagents/`` are not followed. A directory that exists but can't
+    be listed is reported to ``on_error`` instead of being dropped silently.
+    """
+
+    def report(exc: OSError) -> None:
+        # Most session directories simply have no subagents/ directory.
+        if on_error is not None and not isinstance(exc, (FileNotFoundError, NotADirectoryError)):
+            on_error(exc)
+
+    if not claude_projects_dir.exists():
+        return
+    for project_dir in sorted(claude_projects_dir.iterdir()):
+        if not project_dir.is_dir():
+            continue
+        try:
+            session_dirs = sorted(project_dir.iterdir())
+        except OSError as exc:
+            report(exc)
+            continue
+        for session_dir in session_dirs:
+            for root, dirs, files in os.walk(session_dir / "subagents", onerror=report):
+                dirs.sort()
+                for name in sorted(files):
+                    if name.endswith(".jsonl"):
+                        yield Path(root) / name
+
+
 def read_claude_facts(
     claude_projects_dir: Path,
     *,
+    include_subagents: bool = False,
     since_utc: Optional[datetime] = None,
     until_utc: Optional[datetime] = None,
 ) -> ReadResult:
@@ -676,6 +737,12 @@ def read_claude_facts(
     that fall inside it, so skipping on a late mtime would silently drop
     real in-window data. The exact since/until boundary is always
     re-checked per fact below regardless.
+
+    With ``include_subagents``, subagent transcripts are read after every
+    session file. Their rows carry the parent's ``sessionId``, so their facts
+    belong to the parent session. A message already counted from a session
+    file or an earlier subagent file is not counted again; session files are
+    still deduplicated only within themselves, as without the flag.
     """
     all_facts: list = []
     malformed_total = 0
@@ -685,7 +752,15 @@ def read_claude_facts(
     missing_dedup_identity_rows_total = 0
     all_dedup_units: list = []
 
-    for jsonl_path in iter_project_files(claude_projects_dir):
+    unlistable_dirs: list = []
+    sources = [(path, False) for path in iter_project_files(claude_projects_dir)]
+    if include_subagents:
+        subagent_files = iter_subagent_files(claude_projects_dir, on_error=unlistable_dirs.append)
+        sources.extend((path, True) for path in subagent_files)
+    skipped_files += len(unlistable_dirs)
+    counted_keys: set = set()
+
+    for jsonl_path, is_subagent in sources:
         if since_utc is not None:
             try:
                 mtime = datetime.fromtimestamp(jsonl_path.stat().st_mtime, tz=timezone.utc)
@@ -696,10 +771,14 @@ def read_claude_facts(
                 continue
 
         try:
-            result = parse_session_detailed(jsonl_path)
-        except OSError:
+            result = parse_session_detailed(
+                jsonl_path, already_counted=counted_keys if is_subagent else frozenset()
+            )
+        except (OSError, UnicodeDecodeError):
             skipped_files += 1
             continue
+        if include_subagents:
+            counted_keys |= result.message_keys
         facts, malformed = result.facts, result.malformed_events
         duplicate_rows_skipped_total += result.duplicate_rows_skipped
         conflicting_duplicate_groups_total += result.conflicting_duplicate_groups

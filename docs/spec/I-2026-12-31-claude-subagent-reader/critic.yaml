@@ -1,0 +1,43 @@
+schema_version: "1.0"
+intent_id: I-2026-12-31-claude-subagent-reader
+decision: pass
+confidence: medium
+per_lens:
+  - lens_id: lifecycle_management
+    result: not_applicable
+  - lens_id: error_handling
+    result: applicable
+    finding: "読むファイルが増えるため、不正な UTF-8 やオブジェクトでない行で report 全体が異常終了する既存の弱点に当たりやすくなる。RULE-05 で計数に変え、ディレクトリの列挙失敗も数える"
+    taxonomy: missing_state
+    evidence: "parse_session_detailed は event.get を型検査なしで呼び、read_claude_facts は OSError だけを捕捉していた。TEST-06"
+    knowledge_candidates: []
+  - lens_id: security
+    result: not_applicable
+  - lens_id: performance
+    result: applicable
+    finding: "message key の集合をメモリに持つ。実データで約 1.1 万組なので問題にならない"
+    taxonomy: too_implementation_specific
+    evidence: "2026-12-31 の実ログ走査: 親 10,198 組 + subagent 742 組"
+    knowledge_candidates: []
+  - lens_id: a11y
+    result: not_applicable
+  - lens_id: i18n
+    result: not_applicable
+  - lens_id: architecture
+    result: applicable
+    finding: "subagent の sessionId は親と同じなので、既定で読むと measure の値が黙って変わる。reader の既定を False にし、measure は明示時だけ読んで accounting_basis を変える"
+    taxonomy: compatibility_missed
+    evidence: "cmd_measure は session_id で絞るだけ。lane の basis gate は accounting_basis で比較可否を決める。TEST-03 / TEST-04"
+    knowledge_candidates: []
+  - lens_id: test_coverage
+    result: applicable
+    finding: "呼び出し元を独立に再検索した。read_claude_facts の利用は _collect_facts のみで、その呼び出しは report / export / measure の 3 箇所。対照表に無かった doctor の列挙を PATH-06、lane の report 利用（codex 限定）を PATH-07 として加えた"
+    taxonomy: test_missing
+    evidence: "grep read_claude_facts / _collect_facts / glob('*/*.jsonl')、lane の codex-budget.ts:153-157"
+    knowledge_candidates: []
+  - lens_id: documentation
+    result: applicable
+    finding: "Claude の合計が増えることと、measure の既定が含まないことを README と CHANGELOG に書く"
+    taxonomy: compatibility_missed
+    evidence: "README の measure 節・reader の説明・日本語サマリ、CHANGELOG Unreleased"
+    knowledge_candidates: []

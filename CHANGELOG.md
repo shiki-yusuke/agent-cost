@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+`report` and `export` now count Claude Code subagent usage. Totals for Claude
+go up wherever subagents were used, so regenerate reports you compare with
+new ones. `measure` output is unchanged by default.
+
+### Added
+
+- `measure --include-subagents`: counts Claude subagent transcripts under
+  their parent session and reports `accounting_basis`
+  `agent-cost-raw-total/v2+claude-subagents`.
+- `doctor` shows the number of subagent files.
+
+### Fixed
+
+- `report` (including `--billing-plan`) and `export` ignored
+  `<session>/subagents/**/*.jsonl`, so all Claude subagent usage was missing.
+  A message present in both a session file and a subagent file, or in several
+  subagent files, is counted once; the extra rows are added to
+  `duplicate_rows_skipped`.
+- A Claude log that is not valid UTF-8 is now counted in `skipped_files`, and
+  a JSON line of an unexpected shape in `malformed_events`, instead of
+  stopping the command.
+
 ## 0.6.1
 
 Catalog entries for three new models, and the conservative Astra reader path

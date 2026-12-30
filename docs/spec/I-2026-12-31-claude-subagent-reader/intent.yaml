@@ -1,0 +1,80 @@
+schema_version: "1.0"
+intent_id: I-2026-12-31-claude-subagent-reader
+execution_mode: manual
+budget: []
+intent:
+  business_goal: Claude Code の subagent 利用（<session>/subagents/**/*.jsonl）が report
+    に入らず、Claude 側の費用が約 15% 過少に出ている（2026-12-08〜12-31 で約 37M tok・約 $49）。report
+    を実際の利用に一致させる
+  user_visible_intent: agent-cost report と export の Claude の集計に subagent
+    の利用が入る。measure（measure/v1、accounting_basis
+    agent-cost-raw-total/v2）の既定の数値は変わらない
+  success:
+    - "report と export は <project>/<session>/subagents/ 以下（入れ子を含む）の *.jsonl を読み、subagent の assistant usage を既存の dedup 規則と単価で計上する"
+    - "同じ (message.id, requestId) の組が親ログと subagent ログの両方にある場合は 1 回だけ計上する"
+    - "measure の既定の出力（protocol_version、accounting_basis、tokens、金額、data_quality の既存項目）は、subagent ログの有無で変わらない"
+    - "measure --include-subagents を付けた時だけ subagent を含み、accounting_basis が既定と異なる値になる"
+    - "subagent ログが無い環境では report / export / measure の数値が変更前と一致する"
+  non_goal:
+    - "lane（spec-lane）側の --include-subagents 対応と基準値の移行"
+    - "subagent 別・agent 種別ごとの内訳表示"
+    - "Codex reader の変更"
+    - "公開済みの過去の集計値の作り直し"
+  constraints:
+    - "ネットワーク通信をしない。依存を増やさない"
+    - "subagent の読み取り失敗は既存と同じ data_quality に計上し、黙って捨てない"
+    - "measure/v1 の既存項目の意味を変えない"
+  primary_user: agent-cost で Claude Code の費用を月次・モデル別に見る利用者
+  state_segments: []
+  known_affected_behavior:
+    - "report / export の Claude の合計が増える（subagent を使った session がある環境のみ）"
+    - "report --billing-plan の list_cost も subagent を含む額になる"
+    - "doctor が subagent のファイル数を session のファイル数と分けて表示する"
+  declared_risk: medium
+ai_inferred_scope:
+  affected_layers:
+    - readers
+    - cli
+    - docs
+  related_files: []
+  required_docs: []
+  confidence: low
+  open_questions: []
+  allowed_paths:
+    - agent_cost/readers/claude.py
+    - agent_cost/readers/__init__.py
+    - agent_cost/facts.py
+    - agent_cost/cli.py
+    - agent_cost/aggregate.py
+    - tests/**
+    - README.md
+    - CHANGELOG.md
+    - docs/spec/I-2026-12-31-claude-subagent-reader/**
+  forbidden_paths: []
+
+premise_evidence:
+  required: true
+  method: data
+  reproduced: true
+  evidence: "2026-12-31 に実ログを走査。12/8〜12/31 03:00Z の subagent ログ 49 ファイルに 37.2M tok（約 $48.9）があり、report には 1 件も出ない（claude-sonnet-5-6 は report に行が無い）。iter_project_files は <project>/*.jsonl だけを列挙する。全期間の subagent の message 742 組と親の 10,198 組に重複は 0、sessionId は 1,953 行すべて親 session の id と一致"
+
+# premise_evidence:            # <- record this at Phase 1 (gate 1), before writing spec.md.
+#                               #    Exactly one of these two shapes -- a single object, never a list:
+#   required: true             # this change's premise needs its real-world existence confirmed
+#   method: code-only          # live | data | code-only ONLY -- no other value (live/data are stronger evidence)
+#   reproduced: true           # boolean -- was it actually confirmed?
+#   evidence: "..."            # a single string (not a list) -- what was checked and how
+# --- or ---
+# premise_evidence:
+#   required: false
+#   reason: "..."              # string -- why this doesn't apply
+
+# external_verify:             # <- optional. Gates 3_implement -> 4_verify on an external command's exit status.
+#   argv:                      #    argv[0] MUST be an absolute path (a bare name would be resolved via $PATH).
+#     - /usr/local/bin/your-verify
+#     - --some-flag            #    Passed verbatim; never through a shell.
+#   timeout_seconds: 60        #    1..600, default 60. Part of what gets authorized.
+#                              #    Declaring it here is NOT enough to run it: you must also list this command's
+#                              #    digest under allowed_command_digests in ~/.config/lane/external-verify.yaml.
+#                              #    NOT in the profile, and not anywhere a flag or env var can point at.
+#                              #    Run `lane validate` once -- the refusal message prints the exact digest to add.

@@ -1,0 +1,123 @@
+{
+  "schema_version": "3.0",
+  "intent_id": "I-2026-12-31-claude-subagent-reader",
+  "tracker_url": null,
+  "pr_url": null,
+  "pr_provenance": null,
+  "owner": "shiki-yusuke",
+  "current_phase": "4_verify",
+  "status": "running",
+  "created_at": "2026-12-30T16:21:01.426Z",
+  "updated_at": "2026-12-30T16:29:07.333Z",
+  "phase_history": [
+    {
+      "phase": "1_intent",
+      "started_at": "2026-12-30T16:21:01.426Z",
+      "ended_at": "2026-12-30T16:24:41.317Z",
+      "result": "completed",
+      "retry_count": 0
+    },
+    {
+      "phase": "2_spec",
+      "started_at": "2026-12-30T16:24:41.317Z",
+      "ended_at": "2026-12-30T16:28:40.511Z",
+      "result": "completed",
+      "retry_count": 0
+    },
+    {
+      "phase": "3_implement",
+      "started_at": "2026-12-30T16:28:40.511Z",
+      "ended_at": "2026-12-30T16:29:07.333Z",
+      "result": "completed",
+      "retry_count": 0
+    },
+    {
+      "phase": "4_verify",
+      "started_at": "2026-12-30T16:29:07.333Z",
+      "result": "in_progress",
+      "retry_count": 0
+    }
+  ],
+  "halt_info": null,
+  "retry_log": [],
+  "effective_risk_log": [
+    {
+      "gate_id": "validate",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:21:12.104Z"
+    },
+    {
+      "gate_id": "validate",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:24:41.216Z"
+    },
+    {
+      "gate_id": "phase_advance",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:24:41.315Z"
+    },
+    {
+      "gate_id": "phase_advance",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:28:40.505Z"
+    },
+    {
+      "gate_id": "validate",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:28:55.663Z"
+    },
+    {
+      "gate_id": "validate",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:29:07.231Z"
+    },
+    {
+      "gate_id": "phase_advance",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:29:07.328Z"
+    },
+    {
+      "gate_id": "validate",
+      "effective_risk": "medium",
+      "applied_rule_ids": [],
+      "profile_digest": "d72951e0e685b0a1e0ea7d370fbce3e7f45f8e549d28657a123735486c2c88ca",
+      "evaluated_at": "2026-12-30T16:30:30.190Z"
+    }
+  ],
+  "mode_resolution_log": [],
+  "cost_ledger": [],
+  "usage_import_attempts": [],
+  "usage_import_gate_overrides": [],
+  "gate_ruleset_version": "1.0",
+  "gate_snapshots": {
+    "premise_evidence": {
+      "method": "data",
+      "reproduced": true,
+      "recorded_at": "2026-12-30T16:24:41.317Z"
+    },
+    "success_criteria": {
+      "criteria": [
+        "report と export は <project>/<session>/subagents/ 以下（入れ子を含む）の *.jsonl を読み、subagent の assistant usage を既存の dedup 規則と単価で計上する",
+        "同じ (message.id, requestId) の組が親ログと subagent ログの両方にある場合は 1 回だけ計上する",
+        "measure の既定の出力（protocol_version、accounting_basis、tokens、金額、data_quality の既存項目）は、subagent ログの有無で変わらない",
+        "measure --include-subagents を付けた時だけ subagent を含み、accounting_basis が既定と異なる値になる",
+        "subagent ログが無い環境では report / export / measure の数値が変更前と一致する"
+      ],
+      "recorded_at": "2026-12-30T16:29:07.333Z"
+    }
+  }
+}
