@@ -101,11 +101,10 @@ def test_unknown_gpt_6_1_luna_stays_unpriced():
     assert period is None
 
 
-def test_existing_gpt_5_6_terra_values_are_unchanged():
+def test_gpt_5_6_terra_values_before_the_price_cut_are_unchanged():
     catalog = load_rates()
     entry = catalog.models["gpt-5.6-terra"]
-    assert len(entry.rates) == 1
-    _, period = catalog.rate_for("gpt-5.6-terra", dt("2026-11-06T00:00:00+00:00"))
+    _, period = catalog.rate_for("gpt-5.6-terra", dt("2026-07-29T23:59:59+00:00"))
     assert period.rate_id == "gpt-5.6-terra-2026-07-secondary-sourced"
     assert period.values["input_nocache"] == Decimal("2.50")
     assert period.values["cache_read"] == Decimal("0.25")

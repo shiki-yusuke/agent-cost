@@ -108,8 +108,8 @@ def test_gpt_5_4_mini_output_rate_is_4_50():
 
 
 def test_gpt_5_6_family_credits_and_usd_are_internally_consistent():
-    # The primary source (help.openai.com's rate card) could not be
-    # reached; these credits are cross-checked secondary-source values
+    # Launch prices (2026-07-01 periods). The primary source could not be
+    # reached at the time; these credits are cross-checked secondary-source values
     # (see rates.json's "notes"), consistent with usd_per_credit=0.04.
     catalog = load_rates()
     for model_key, input_credits, output_credits in (
@@ -234,7 +234,7 @@ def test_unsupported_schema_version_raises(tmp_path):
     data = _minimal_catalog(
         [{"model_key": "m1", "aliases": [], "rates": [_rate("r1", "2025-01-01T00:00:00+00:00")]}]
     )
-    data["schema_version"] = "4"
+    data["schema_version"] = "5"
     path = tmp_path / "rates.json"
     path.write_text(__import__("json").dumps(data))
     with pytest.raises(RatesValidationError, match="schema_version"):
@@ -516,8 +516,10 @@ def test_packaged_catalog_only_claude_haiku_5_5_has_prompt_tiers():
 # sha256 of the packaged catalog's models other than claude-haiku-5-5, as
 # json.dumps(sort_keys=True, separators=(",", ":")). Updated deliberately in
 # 0.5.2: claude-sonnet-5-5's launch period gained effective_until 2026-10-07
-# and a cache_read-cut period was appended (was f3bfe615...2e90d9).
-_EXISTING_MODELS_SHA256 = "1f326f1446e013fef49070e22113f78875fb3f8e7e8a65bd7ed4c5ca819e61fa"
+# and a cache_read-cut period was appended (was f3bfe615...2e90d9). Updated
+# again for catalog 2026-12-31.1: gpt-5.6-terra and gpt-5.6-luna gained
+# effective_until 2026-07-30 and a price-cut period (was 1f326f14...19e61fa).
+_EXISTING_MODELS_SHA256 = "bb36e68e25c6488b3bcef2870f150654eb7f7695b0b619cbe62f3f83307417d5"
 
 
 def test_packaged_catalog_existing_models_are_unchanged():

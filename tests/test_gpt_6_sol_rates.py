@@ -157,7 +157,7 @@ def test_unpriced_boundaries_fail_if_effective_from_moves_one_day_earlier(tmp_pa
 
 def test_catalog_version_sources_and_note_record_gpt_6_sol():
     catalog = load_rates()
-    assert catalog.catalog_version == "2026-12-31"
+    assert catalog.catalog_version == "2026-12-31.1"
     urls = [(s.get("url"), s.get("retrieved_at")) for s in catalog.sources]
     for url in (
         "https://developers.openai.com/api/docs/models/gpt-6-sol",

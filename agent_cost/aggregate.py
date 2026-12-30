@@ -104,8 +104,9 @@ def price_fact(catalog: RateCatalog, fact: Fact) -> Tuple[Optional[Decimal], str
         cost = (tokens / Decimal(1_000_000)) * rate * multiplier
 
         credits = None
-        if entry.credits_per_mtok is not None:
-            credit_rate = entry.credits_per_mtok.get(rate_field)
+        credit_rates = entry.credits_per_mtok if period.credits_per_mtok is None else period.credits_per_mtok
+        if credit_rates is not None:
+            credit_rate = credit_rates.get(rate_field)
             if credit_rate is not None:
                 credits = (tokens / Decimal(1_000_000)) * credit_rate * multiplier
 

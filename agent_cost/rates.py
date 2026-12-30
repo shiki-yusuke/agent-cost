@@ -38,7 +38,14 @@ RATE_FIELDS = (
 # Schema "3" adds the optional top-level ``promotions`` array (time-bounded
 # fast-multiplier overrides); "1"/"2" may not carry it, so a reader that
 # predates promotions rejects such a catalog instead of ignoring them.
-SUPPORTED_SCHEMA_VERSIONS = ("1", "2", "3")
+# Schema "4" adds the optional per-period ``credits_per_mtok``, which
+# replaces the model's own credits for that period; "1" to "3" may not carry
+# it, so a reader that predates it rejects such a catalog instead of applying
+# the model's credits to every period.
+SUPPORTED_SCHEMA_VERSIONS = ("1", "2", "3", "4")
+_PROMOTION_SCHEMA_VERSIONS = ("3", "4")
+_PERIOD_CREDITS_SCHEMA_VERSIONS = ("4",)
+_PERIOD_KEYS = {"rate_id", "effective_from", "effective_until", "prompt_tiers", "credits_per_mtok", *RATE_FIELDS}
 SUPPORTED_CURRENCIES = ("USD",)
 SUPPORTED_UNITS = ("per_mtok",)
 
@@ -69,6 +76,8 @@ class RatePeriod:
     # is non-null and non-decreasing tier to tier, so ``values`` is the
     # cheapest (a lower bound) when the prompt length is unknown.
     prompt_tiers: Tuple[PromptTier, ...] = ()
+    # Credits for this period; None means the model's credits_per_mtok apply.
+    credits_per_mtok: Optional[dict] = None
 
     def covers(self, moment: datetime) -> bool:
         if moment < self.effective_from:
@@ -402,8 +411,8 @@ def _build_model_entry(raw: dict, *, schema_version: str) -> ModelEntry:
 
     aliases = tuple(raw.get("aliases") or [])
 
-    if schema_version == "3":
-        # Schema "3" takes the model multiplier as a JSON string only, like a
+    if schema_version in _PROMOTION_SCHEMA_VERSIONS:
+        # Schema "3" and later take the model multiplier as a JSON string only, like a
         # promotion's: a JSON number is rounded to a float by the parser
         # (0.99999999999999999 -> 1.0), which would distort min(model,
         # promotion) and the lower bound built on it.
@@ -457,6 +466,23 @@ def _build_model_entry(raw: dict, *, schema_version: str) -> ModelEntry:
             prompt_tiers = _build_prompt_tiers(
                 rate_raw["prompt_tiers"], values, where=f"{model_key}.{rate_id}"
             )
+        if schema_version in _PERIOD_CREDITS_SCHEMA_VERSIONS and (unknown := set(rate_raw) - _PERIOD_KEYS):
+            # A misspelled credits_per_mtok would silently fall back to the
+            # model's credits.
+            raise RatesValidationError(f"{model_key}.{rate_id}: unknown keys {sorted(unknown)}")
+        period_credits = None
+        if "credits_per_mtok" in rate_raw:
+            where = f"{model_key}.{rate_id}.credits_per_mtok"
+            if schema_version not in _PERIOD_CREDITS_SCHEMA_VERSIONS:
+                raise RatesValidationError(f"{where} requires schema_version \"4\"")
+            period_credits_raw = rate_raw["credits_per_mtok"]
+            if not isinstance(period_credits_raw, dict) or set(period_credits_raw) != set(RATE_FIELDS):
+                raise RatesValidationError(f"{where} must be an object with exactly {sorted(RATE_FIELDS)}")
+            # Decimal strings only, like a promotion's multiplier.
+            period_credits = {
+                f: None if value is None else _parse_promotion_multiplier(value, field_name=f"{where}.{f}")
+                for f, value in period_credits_raw.items()
+            }
         periods.append(
             RatePeriod(
                 rate_id=rate_id,
@@ -464,6 +490,7 @@ def _build_model_entry(raw: dict, *, schema_version: str) -> ModelEntry:
                 effective_until=effective_until,
                 values=values,
                 prompt_tiers=prompt_tiers,
+                credits_per_mtok=period_credits,
             )
         )
 
@@ -539,8 +566,8 @@ def _validate_and_build(data: dict) -> RateCatalog:
 
     promotions: Tuple[Promotion, ...] = ()
     if "promotions" in data:
-        if schema_version != "3":
-            raise RatesValidationError('promotions requires schema_version "3"')
+        if schema_version not in _PROMOTION_SCHEMA_VERSIONS:
+            raise RatesValidationError('promotions requires schema_version "3" or "4"')
         promotions = _build_promotions(data["promotions"])
 
     return RateCatalog(

@@ -205,7 +205,7 @@ API-key sessions need a separate explicit billing-route choice and API condition
 provider `openai` alone is not such evidence. No API-specific tariff or new
 billing-route contract is introduced here.
 
-## Separate GPT-5.6 discrepancies (no rates changed)
+## Separate GPT-5.6 discrepancies (Terra and Luna resolved 2026-12-31)
 
 Same official credit and USD sources/time as above. Triples are **uncached input /
 cached input / output**, per 1M tokens:
@@ -223,6 +223,11 @@ pages do not establish a precise historical start or every variant's Fast
 eligibility. Preserve all existing entries, historical periods and multipliers;
 a separate correction needs period/eligibility evidence. The old catalog note
 about failed primary retrieval describes its original provenance, not this check.
+
+Update 2026-12-31: the Terra and Luna rows are resolved. The API changelog dates
+both price cuts to July 30, 2026, so the catalog has a new period from that day
+with the official USD and credits above. The Sol row and the Fast multiplier
+are still unchanged for the reasons given here.
 
 ## Verification and delivery
 
