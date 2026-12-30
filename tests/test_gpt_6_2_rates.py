@@ -136,7 +136,7 @@ def test_fast_mode_is_2x_standard_and_no_prompt_tiers():
 
 def test_catalog_version_sources_and_note_record_gpt_6_2():
     catalog = load_rates()
-    assert catalog.catalog_version == "2026-11-24"
+    assert catalog.catalog_version == "2026-12-31"
     urls = [(s.get("url"), s.get("retrieved_at")) for s in catalog.sources]
     assert urls.count(("https://developers.openai.com/api/docs/pricing", "2026-11-20")) == 1
     assert urls.count(("https://help.openai.com/en/articles/9624314-model-release-notes", "2026-11-20")) == 1

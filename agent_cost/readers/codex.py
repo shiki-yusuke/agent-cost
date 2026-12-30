@@ -376,7 +376,7 @@ class _OwnedServiceTier:
 # Exact raw model IDs that take the conservative Astra path. Detection below
 # matches these as prefixes, so snapshot/alias variants also take the strict
 # path; pricing still requires the exact raw ID (see aggregate.price_fact).
-_ASTRA_MODEL_IDS = ("gpt-6-astra", "gpt-6.2-astra")
+_ASTRA_MODEL_IDS = ("gpt-6-astra", "gpt-6.2-astra", "gpt-6.3-astra")
 
 
 def _contains_astra(rollout_path: Path, model: Optional[str]) -> bool:
