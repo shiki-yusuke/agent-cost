@@ -1,6 +1,6 @@
 """Spec: pyproject.toml's [project].version and agent_cost.__version__ must
-agree, and both must read "0.6.1" for this change (catalog entries for new
-models, no schema change, so it bumps the patch version). A broken implementation would bump one file but not the other, or
+agree, and both must read "0.7.0" for this change (subagent usage in
+reports and catalog schema "4", so it bumps the minor version). A broken implementation would bump one file but not the other, or
 forget the bump entirely.
 
 Uses a plain regex instead of tomllib/tomli: this repo is dependency-free
@@ -28,5 +28,5 @@ def test_pyproject_version_matches_package_version():
 
 
 def test_version_is_0_5_2():
-    assert agent_cost.__version__ == "0.6.1"
-    assert _pyproject_version() == "0.6.1"
+    assert agent_cost.__version__ == "0.7.0"
+    assert _pyproject_version() == "0.7.0"
